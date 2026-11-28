@@ -1,0 +1,17 @@
+[package]
+name = "bytelock-gui"
+description = "Lock files and folders with a key: desktop app"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "bytelock-gui"
+path = "src/main.rs"
+
+[dependencies]
+bytelock-core = { path = "../bytelock-core" }
+eframe = "0.37.0"
+image = { version = "0.25", default-features = false, features = ["png"] }
+rfd = "0.18.0"
+zeroize = "1"

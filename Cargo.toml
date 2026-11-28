@@ -1,0 +1,23 @@
+[workspace]
+resolver = "2"
+members = ["crates/bytelock-core", "crates/bytelock", "crates/bytelock-gui"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"
+
+# Argon2 and the cipher are unbearably slow unoptimized, which would make
+# debug builds and tests take minutes per key derivation.
+[profile.dev.package.argon2]
+opt-level = 3
+[profile.dev.package.blake2]
+opt-level = 3
+[profile.dev.package.chacha20]
+opt-level = 3
+[profile.dev.package.poly1305]
+opt-level = 3
+[profile.dev.package.chacha20poly1305]
+opt-level = 3
+[profile.dev.package.blake3]
+opt-level = 3

@@ -1,0 +1,19 @@
+[package]
+name = "bytelock"
+description = "Lock files and folders with a key: command-line tool"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "bytelock"
+path = "src/main.rs"
+
+[dependencies]
+bytelock-core = { path = "../bytelock-core" }
+clap = { version = "4", features = ["derive"] }
+rpassword = "7"
+zeroize = "1"
+
+[dev-dependencies]
+tempfile = "3"

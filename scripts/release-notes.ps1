@@ -27,7 +27,7 @@ $short = $Commit.Substring(0, 7)
 # --- what's new, from CHANGELOG.md ----------------------------------------------
 $changes = ''
 if (Test-Path CHANGELOG.md) {
-    $text = [IO.File]::ReadAllText("$root\CHANGELOG.md") -replace "`r`n", "`n"
+    $text = [IO.File]::ReadAllText((Join-Path $root 'CHANGELOG.md')) -replace "`r`n", "`n"
     $m = [regex]::Match($text, '(?ms)^## Unreleased[^\n]*\n(.*?)(?=^## |\z)')
     if ($m.Success) {
         # Demote headings one level so they sit under the release's own heading.
@@ -65,5 +65,7 @@ if ($commits) {
 $diff = if ($prev) { "https://github.com/$Repo/compare/$prev...$Commit" } else { "https://github.com/$Repo/commits/$Commit" }
 [void]$sb.AppendLine("Built from commit $Commit. [All changes]($diff)")
 
+# .NET file calls don't follow Set-Location, so resolve the path PowerShell's way.
+$Out = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Out)
 [IO.File]::WriteAllText($Out, $sb.ToString(), (New-Object System.Text.UTF8Encoding($false)))
 Write-Host "release notes: $Out ($(if ($prev) { "since $prev" } else { 'first release' }))"

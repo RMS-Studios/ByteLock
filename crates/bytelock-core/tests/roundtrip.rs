@@ -470,8 +470,19 @@ fn padme_bounds() {
     }
 }
 
-/// Contents that try to escape the output folder are refused even though
-/// they authenticate (only someone with the key could make such a file).
+fn raw_file_entry(path: &str) -> Vec<u8> {
+    let mut c = vec![archive::TAG_FILE];
+    c.extend_from_slice(&(path.len() as u16).to_le_bytes());
+    c.extend_from_slice(path.as_bytes());
+    c.extend_from_slice(&3u64.to_le_bytes());
+    c.extend_from_slice(b"bad");
+    c.push(archive::TAG_END);
+    c
+}
+
+/// Contents that try to escape the output folder are refused on every
+/// system, even though they authenticate (only someone with the key could
+/// make such a file).
 #[test]
 fn malicious_paths_are_refused() {
     let t = tempfile::tempdir().unwrap();
@@ -481,28 +492,110 @@ fn malicious_paths_are_refused() {
         "../evil.txt",
         "a/../../evil.txt",
         "/abs.txt",
-        "C:\\evil.txt",
         "a//b",
-        "con.txt",
-        "a\\..\\b",
+        "./x",
+        "a\nb",
         "",
     ] {
-        let mut c = vec![archive::TAG_FILE];
-        c.extend_from_slice(&(path.len() as u16).to_le_bytes());
-        c.extend_from_slice(path.as_bytes());
-        c.extend_from_slice(&3u64.to_le_bytes());
-        c.extend_from_slice(b"bad");
-        c.push(archive::TAG_END);
         let f = t.path().join("evil.blk");
         let _ = fs::remove_file(&f);
-        bl::seal_raw_contents(&f, &c, KEY, Level::Min, "").unwrap();
+        bl::seal_raw_contents(&f, &raw_file_entry(path), KEY, Level::Min, "").unwrap();
+        let e = bl::unlock(&f, KEY, &to(&out), None).unwrap_err();
+        assert!(e.to_string().starts_with("can't decrypt"), "{path:?}: {e}");
+        assert!(entries(&out).is_empty(), "{path:?} left files");
+    }
+    assert!(!t.path().join("evil.txt").exists());
+}
+
+/// Names that are fine on Linux and macOS but that Windows can't create (or
+/// would read as a path, like `a\..\b`).
+const WINDOWS_ONLY_BAD: [&str; 5] = [
+    "C:\\evil.txt",
+    "con.txt",
+    "a\\..\\b",
+    "what?.txt",
+    "trailing.",
+];
+
+#[cfg(windows)]
+#[test]
+fn windows_refuses_names_it_cannot_create() {
+    let t = tempfile::tempdir().unwrap();
+    let out = t.path().join("out");
+    fs::create_dir(&out).unwrap();
+    for path in WINDOWS_ONLY_BAD {
+        let f = t.path().join("from-linux.blk");
+        let _ = fs::remove_file(&f);
+        bl::seal_raw_contents(&f, &raw_file_entry(path), KEY, Level::Min, "").unwrap();
+        let e = bl::unlock(&f, KEY, &to(&out), None)
+            .unwrap_err()
+            .to_string();
         assert!(
-            bl::unlock(&f, KEY, &to(&out), None).is_err(),
-            "{path:?} accepted"
+            e.starts_with("can't decrypt on this system") && e.contains("Windows"),
+            "{path:?}: {e}"
         );
         assert!(entries(&out).is_empty(), "{path:?} left files");
     }
     assert!(!t.path().join("evil.txt").exists());
+}
+
+/// On Linux and macOS those names are ordinary files and stay inside the
+/// output folder.
+#[cfg(not(windows))]
+#[test]
+fn unix_keeps_windows_only_names_inside_the_folder() {
+    let t = tempfile::tempdir().unwrap();
+    let out = t.path().join("out");
+    fs::create_dir(&out).unwrap();
+    for path in WINDOWS_ONLY_BAD {
+        let f = t.path().join("names.blk");
+        let _ = fs::remove_file(&f);
+        bl::seal_raw_contents(&f, &raw_file_entry(path), KEY, Level::Min, "").unwrap();
+        bl::unlock(&f, KEY, &to(&out), None).unwrap();
+        assert_eq!(
+            entries(&out),
+            vec![out.join(path)],
+            "{path:?} must be one file inside out/"
+        );
+        fs::remove_file(out.join(path)).unwrap();
+    }
+    assert!(!t.path().join("evil.txt").exists());
+}
+
+/// Linux users can lock files with names Windows doesn't allow; ByteLock
+/// says which ones won't unlock on Windows.
+#[cfg(not(windows))]
+#[test]
+fn unix_locks_windows_unfriendly_names_and_says_so() {
+    let t = tempfile::tempdir().unwrap();
+    let dir = t.path().join("notes");
+    fs::create_dir(&dir).unwrap();
+    fs::write(dir.join("meeting 10:30.txt"), b"a").unwrap();
+    fs::write(dir.join("Readme"), b"b").unwrap();
+    fs::write(dir.join("README"), b"c").unwrap();
+    fs::write(dir.join("fine.txt"), b"d").unwrap();
+    let r = bl::lock(&[dir.clone()], KEY, &opts(Level::Min), None).unwrap();
+    let flagged: Vec<&str> = r.not_portable.iter().map(|(p, _)| p.as_str()).collect();
+    assert!(flagged.contains(&"notes/meeting 10:30.txt"), "{flagged:?}");
+    assert!(
+        flagged.contains(&"notes/Readme") && flagged.contains(&"notes/README"),
+        "{flagged:?}"
+    );
+    assert!(!flagged.contains(&"notes/fine.txt"));
+
+    let out = t.path().join("out");
+    bl::unlock(&r.output, KEY, &to(&out), None).unwrap();
+    assert_eq!(fs::read(out.join("notes/meeting 10:30.txt")).unwrap(), b"a");
+    assert_eq!(fs::read(out.join("notes/Readme")).unwrap(), b"b");
+    assert_eq!(fs::read(out.join("notes/README")).unwrap(), b"c");
+}
+
+#[test]
+fn portable_names_are_not_flagged() {
+    let t = tempfile::tempdir().unwrap();
+    make_tree(t.path());
+    let r = bl::lock(&[t.path().join("Photos")], KEY, &opts(Level::Min), None).unwrap();
+    assert!(r.not_portable.is_empty(), "{:?}", r.not_portable);
 }
 
 #[test]

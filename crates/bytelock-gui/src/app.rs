@@ -503,6 +503,12 @@ impl App {
                     r.skipped[0].display()
                 ));
             }
+            if let Some((path, why)) = r.not_portable.first() {
+                s.push_str(&format!(
+                    "\n\n{} item(s) won't unlock on Windows, e.g. {path}: {why}. They unlock fine on Linux and macOS.",
+                    r.not_portable.len()
+                ));
+            }
             Ok(s)
         });
     }

@@ -13,6 +13,20 @@ dated heading afterwards.
 ## Unreleased
 
 ### Added
+- Linux support. Releases include `ByteLock-<build>-linux-x64.tar.gz` (glibc
+  2.35+) with an `install.sh` that adds ByteLock to `~/.local/bin` and the app
+  menu. CI builds and tests everything on Linux and starts the desktop app
+  under a virtual display.
+- On Linux, ByteLock locks file names that Windows doesn't allow (`a:b.txt`,
+  names differing only in case) and lists the ones that won't unlock on
+  Windows. Windows refuses them with a clear "can't decrypt on this system"
+  before writing anything.
+
+## b46b358 (2026-11-29)
+
+First published release.
+
+### Added
 - Header format 2: the hint and all other metadata are sealed instead of
   stored as plain text. Every ByteLock build can still read them without the
   key (the metadata key is built in and public), but they no longer show up

@@ -33,7 +33,7 @@ fn needs_header(p: &Path) -> bool {
         .to_ascii_lowercase();
     matches!(
         ext.as_str(),
-        "rs" | "json" | "toml" | "yml" | "yaml" | "ps1" | "py" | "svg" | "md"
+        "rs" | "json" | "toml" | "yml" | "yaml" | "ps1" | "py" | "sh" | "desktop" | "svg" | "md"
     )
 }
 

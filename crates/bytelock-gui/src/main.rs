@@ -36,6 +36,8 @@ fn main() -> eframe::Result {
     let options = eframe::NativeOptions {
         viewport: eframe::egui::ViewportBuilder::default()
             .with_title(format!("ByteLock ({})", bytelock_core::build_info::short()))
+            // Matches StartupWMClass in packaging/linux/bytelock.desktop (Wayland app id, X11 class).
+            .with_app_id("bytelock")
             .with_icon(
                 eframe::icon_data::from_png_bytes(include_bytes!(
                     "../../../assets/icon/bytelock-256.png"

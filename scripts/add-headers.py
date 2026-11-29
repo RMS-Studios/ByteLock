@@ -28,6 +28,8 @@ STYLES = {
     ".yaml": "#",
     ".ps1": "#",
     ".py": "#",
+    ".sh": "#",
+    ".desktop": "#",
     ".gitignore": "#",
     ".svg": "xml",
     ".md": "xml",
@@ -54,7 +56,11 @@ def add(path: Path, style: str) -> bool:
     if MARK in "\n".join(text.splitlines()[:8]):
         return False
     h = header(style)
-    if text.startswith("---\n"):
+    if text.startswith("#!"):
+        # Scripts: the shebang line has to stay first.
+        end = text.index("\n") + 1
+        text = text[:end] + h + "\n" + text[end:]
+    elif text.startswith("---\n"):
         # Markdown with YAML front matter (issue templates): the front matter
         # has to stay first, so the header goes right after it.
         end = text.index("\n---\n", 4) + 5

@@ -16,13 +16,34 @@ ByteLock **never stores your key**: not the key, not a hash of it, not a
 "check value". If you forget it, nobody can get the files back, ByteLock
 included. That's why you can save an optional **hint** with each file.
 
-There is a desktop app (`bytelock-gui`) and a command-line tool (`bytelock`).
+There is a desktop app (`bytelock-gui`) and a command-line tool (`bytelock`),
+for **Windows and Linux**. Locked files work on both: a `.blk` made on Windows
+opens on Linux and the other way round.
 
-## Desktop app
+## Install
+
+Download the latest build from the
+[Releases page](https://github.com/RMS-Studios/ByteLock/releases/latest):
+
+- **Windows x64:** `ByteLock-<build>-windows-x64.zip`. Unzip it anywhere and
+  run `bytelock-gui.exe` (desktop app) or `bytelock.exe` (command line).
+  Nothing to install.
+- **Linux x64:** `ByteLock-<build>-linux-x64.tar.gz`. Unpack it and run
+  `./bytelock-gui` or `./bytelock`, or run `./install.sh` to put both in
+  `~/.local/bin` and add ByteLock to your app menu (`./install.sh --uninstall`
+  removes it). Needs glibc 2.35 or newer (Ubuntu 22.04, Debian 12, Fedora 36
+  and later) and a desktop with Vulkan or OpenGL, which any normal X11 or
+  Wayland desktop has. The file pickers use your desktop's file chooser
+  (the XDG portal); dropping files on the window works too.
+
+Or build it yourself (any OS Rust supports; see
+[Building and testing](#building-and-testing)):
 
 ```
 cargo run --release -p bytelock-gui
 ```
+
+## Desktop app
 
 **Lock tab:** add files or folders (or drop them on the window), type the
 key twice, add a hint if you like, pick a strength, then press **Lock**.
@@ -147,6 +168,22 @@ because GitHub hides private downloads from anonymous requests.
   is it renamed into place, and only then are the originals deleted, if you
   asked for that.
 
+## File names on Windows and Linux
+
+Linux allows file names that Windows doesn't: names containing
+`\ : * ? " < > |`, names ending in a dot or space, device names like `CON`,
+and two names in one folder that differ only in case (`Notes` and `notes`).
+
+- **Locking on Linux** works with all of them. ByteLock lists the ones that
+  won't unlock on Windows, so you know before you move the file.
+- **Unlocking on Linux and macOS** recreates them exactly.
+- **Unlocking on Windows** stops with "can't decrypt on this system" and names
+  the file, before writing anything. Windows also refuses those names when
+  locking.
+
+Names that could escape the output folder (`..`, absolute paths, `/` inside
+a name, control characters) are refused everywhere.
+
 ## What ByteLock doesn't do
 
 - **Deleting originals isn't a secure wipe.** It's a normal delete. On SSDs and
@@ -196,17 +233,22 @@ passes are refused.
 
 ## Building and testing
 
-Needs Rust (stable). On Windows, `~/.cargo/bin` must be on `PATH`.
+Needs Rust (stable). On Windows, `~/.cargo/bin` must be on `PATH`. On
+Linux, building needs no extra system packages: ByteLock loads X11, Wayland,
+fontconfig and the graphics drivers when it starts.
 
 ```
 cargo build --release          # target/release/bytelock(.exe) and bytelock-gui(.exe)
 cargo test
 cargo run -p icongen           # re-render assets/icon from bytelock.svg
-scripts/package.ps1            # the release zip and build.json, in target/dist
+scripts/package.ps1            # Windows: the release zip and build.json, in target/dist
+scripts/package-linux.sh       # Linux: the release tarball, in target/dist
 ```
 
-CI (`.github/workflows/ci.yml`) runs format, clippy and tests on Windows and
-Linux for every push and uploads the Windows build as an artifact.
+CI (`.github/workflows/ci.yml`) runs clippy and the tests on Windows and
+Linux for every push, builds both packages, starts the desktop app on Linux
+under a virtual display and saves screenshots, and uploads everything as
+artifacts.
 
 The tests cover round trips for single files, several files and folders
 (nested, empty folders, empty files, chunk-boundary sizes, Unicode names),

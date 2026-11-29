@@ -17,6 +17,8 @@ look for in a pull request.
 You need:
 
 - **Rust** (stable): <https://rustup.rs>. On Windows, use the MSVC toolchain.
+  On Linux nothing else is needed to build; to run the app you need a normal
+  X11 or Wayland desktop.
 - Git
 - Python 3, only for `scripts/add-headers.py`
 
@@ -59,7 +61,8 @@ for debugging, Even Better TOML, GitHub Actions). The workspace includes:
 | Command line | `crates/bytelock/src/main.rs` |
 | Desktop app | `crates/bytelock-gui/src/` |
 | The icon | `assets/icon/bytelock.svg`, then `cargo run -p icongen -- --preview sheet.png` |
-| Packaging and releases | `scripts/`, `.github/workflows/` |
+| Packaging and releases | `scripts/` (`package.ps1` for Windows, `package-linux.sh` for Linux), `packaging/linux/`, `.github/workflows/` |
+| File name rules per OS | `archive.rs` (`check_name`, `windows_problem`) |
 
 ## Rules for crypto and the file format
 
@@ -104,6 +107,8 @@ pull request why the change is safe.
 
 1. `cargo test` passes.
 2. `cargo clippy --all-targets -- -D warnings` is clean.
+   CI runs both on Windows and Linux; code that touches paths or files
+   should work on both (see "File names on Windows and Linux" in the README).
 3. `cargo fmt --all` has been run.
 4. Every new file has the copyright header: run
    `python scripts/add-headers.py` (the `headers` test fails otherwise).

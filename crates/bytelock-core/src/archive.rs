@@ -50,29 +50,56 @@ const RESERVED: [&str; 22] = [
     "COM9", "LPT1", "LPT2", "LPT3", "LPT4", "LPT5", "LPT6", "LPT7", "LPT8", "LPT9",
 ];
 
-/// Checks one path component: it must be a plain name that is safe to
-/// create on Windows, macOS and Linux and can't climb out of the folder.
+/// Why a name is unusable on every system: it isn't a plain name, could
+/// climb out of the folder, or contains control characters.
+fn universal_problem(name: &str) -> Option<String> {
+    if name.is_empty() || name == "." || name == ".." {
+        return Some("not a plain name".into());
+    }
+    if let Some(c) = name.chars().find(|&c| c == '/' || c.is_control()) {
+        return Some(format!("contains {c:?}"));
+    }
+    None
+}
+
+/// Why Windows can't create a name that Linux and macOS can: one of
+/// `\ : * ? " < > |`, a trailing space or dot, or a reserved device name.
+/// (On Windows a `\` is also a path separator, so refusing it there is what
+/// keeps such names from escaping the output folder.)
+pub fn windows_problem(name: &str) -> Option<String> {
+    if let Some(c) = name.chars().find(|&c| "\\:*?\"<>|".contains(c)) {
+        return Some(format!("contains {c:?}"));
+    }
+    if name.ends_with(' ') || name.ends_with('.') {
+        return Some("ends with a space or dot".into());
+    }
+    let stem = name.split('.').next().unwrap_or("").to_ascii_uppercase();
+    if RESERVED.contains(&stem.as_str()) {
+        return Some("is a reserved device name".into());
+    }
+    None
+}
+
+/// Whether two names that differ only in case count as the same file on
+/// this system (Windows and macOS, by default).
+pub const CASE_INSENSITIVE: bool = cfg!(any(windows, target_os = "macos"));
+
+/// Checks one path component: it must be a plain name this system can
+/// create, and it can't climb out of the folder. On Linux that allows names
+/// Windows refuses; see [`windows_problem`].
 pub fn check_name(name: &str) -> Result<()> {
-    let bad = |why: &str| {
+    let bad = |why: String| {
         Err(Error::Invalid(format!(
             "unsupported file name {name:?}: {why}"
         )))
     };
-    if name.is_empty() || name == "." || name == ".." {
-        return bad("not a plain name");
+    if let Some(why) = universal_problem(name) {
+        return bad(why);
     }
-    if let Some(c) = name
-        .chars()
-        .find(|&c| c.is_control() || "\\/:*?\"<>|".contains(c))
-    {
-        return bad(&format!("contains {c:?}"));
-    }
-    if name.ends_with(' ') || name.ends_with('.') {
-        return bad("ends with a space or dot");
-    }
-    let stem = name.split('.').next().unwrap_or("").to_ascii_uppercase();
-    if RESERVED.contains(&stem.as_str()) {
-        return bad("reserved name on Windows");
+    if cfg!(windows) {
+        if let Some(why) = windows_problem(name) {
+            return bad(format!("{why}, which Windows doesn't allow"));
+        }
     }
     Ok(())
 }

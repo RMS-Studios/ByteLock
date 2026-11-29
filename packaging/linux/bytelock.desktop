@@ -1,0 +1,15 @@
+# ByteLock - made by RMS Studios.
+# Copyright (C) 2026 RMS Studios <https://github.com/RMS-Studios/ByteLock>
+# SPDX-License-Identifier: GPL-3.0-or-later
+# This header must be kept in all copies and modified versions (see NOTICE, GPL-3.0 section 7(b)).
+[Desktop Entry]
+Type=Application
+Name=ByteLock
+GenericName=File Encryption
+Comment=Encrypt files and folders with a key only you know
+Exec=bytelock-gui %F
+Icon=bytelock
+Terminal=false
+Categories=Utility;Security;
+Keywords=encrypt;decrypt;lock;unlock;password;passphrase;
+StartupWMClass=bytelock

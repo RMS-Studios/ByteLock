@@ -51,7 +51,10 @@ if ($changes) {
 }
 [void]$sb.AppendLine('## Download')
 [void]$sb.AppendLine()
-[void]$sb.AppendLine("Download ``ByteLock-$short-windows-x64.zip`` below, unzip it anywhere and run ``bytelock-gui.exe`` (desktop app) or ``bytelock.exe`` (command line). Windows x64; nothing to install.")
+[void]$sb.AppendLine("- **Windows x64:** ``ByteLock-$short-windows-x64.zip``. Unzip it anywhere and run ``bytelock-gui.exe`` (desktop app) or ``bytelock.exe`` (command line). Nothing to install.")
+[void]$sb.AppendLine("- **Linux x64:** ``ByteLock-$short-linux-x64.tar.gz``. Unpack it and run ``./bytelock-gui`` or ``./bytelock``, or ``./install.sh`` to put both on your PATH and the app in your menu. Needs glibc 2.35+ (Ubuntu 22.04, Debian 12, Fedora 36 or newer).")
+[void]$sb.AppendLine()
+[void]$sb.AppendLine("Locked files work on both: a ``.blk`` made on Windows opens on Linux and the other way round.")
 [void]$sb.AppendLine()
 if ($commits) {
     [void]$sb.AppendLine($(if ($prev) { "## Commits since $prev" } else { '## Commits' }))

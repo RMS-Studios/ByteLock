@@ -88,6 +88,10 @@ pub struct LockReport {
     pub originals_deleted: bool,
     /// Originals that couldn't be deleted (the locked file is fine).
     pub not_deleted: Vec<(PathBuf, String)>,
+    /// Stored paths that won't unlock on Windows (names Linux or macOS allow
+    /// but Windows doesn't, or names that differ only in case), each with
+    /// the reason. The file still unlocks fine on Linux and macOS.
+    pub not_portable: Vec<(String, String)>,
 }
 
 #[derive(Clone, Debug, Default)]
@@ -280,7 +284,12 @@ fn collect(inputs: &[PathBuf]) -> Result<(Vec<Item>, Vec<PathBuf>)> {
     for input in inputs {
         let meta = fs::metadata(input).ctx(|| format!("reading {}", input.display()))?;
         let name = name_of(input)?;
-        if !tops.insert(name.to_lowercase()) {
+        let key = if archive::CASE_INSENSITIVE {
+            name.to_lowercase()
+        } else {
+            name.clone()
+        };
+        if !tops.insert(key) {
             return Err(Error::Invalid(format!(
                 "two of the chosen items are named {name:?}"
             )));
@@ -608,7 +617,30 @@ pub fn lock(
         skipped,
         originals_deleted: opts.delete_originals,
         not_deleted,
+        not_portable: not_portable(&items),
     })
+}
+
+/// Stored paths that Windows couldn't recreate, with the reason.
+fn not_portable(items: &[Item]) -> Vec<(String, String)> {
+    let mut seen: std::collections::HashMap<String, usize> = std::collections::HashMap::new();
+    for i in items {
+        *seen.entry(i.rel.to_lowercase()).or_default() += 1;
+    }
+    items
+        .iter()
+        .filter_map(|i| {
+            let why = i
+                .rel
+                .split('/')
+                .find_map(|c| archive::windows_problem(c).map(|w| format!("{c:?} {w}")))
+                .or_else(|| {
+                    (seen[&i.rel.to_lowercase()] > 1)
+                        .then(|| "another name differs only in case".to_string())
+                })?;
+            Some((i.rel.clone(), why))
+        })
+        .collect()
 }
 
 /// Seals raw contents bytes as a locked file. For tests that need
@@ -673,7 +705,11 @@ fn extract(r: &mut impl Read, into: &Path) -> Result<Extracted> {
         read_exact_or(r, &mut path)?;
         let path = String::from_utf8(path)
             .map_err(|_| Error::Invalid("a stored name isn't valid text".into()))?;
-        let parts = archive::check_path(&path)?;
+        let parts = archive::check_path(&path).map_err(|e| {
+            Error::Invalid(format!(
+                "can't decrypt on this system: the locked file contains an {e}"
+            ))
+        })?;
         if tops.insert(parts[0].to_lowercase()) {
             x.tops.push(parts[0].to_string());
         }

@@ -299,6 +299,18 @@ fn run(cli: Cli) -> Result<(), String> {
             for s in &r.skipped {
                 eprintln!("skipped (link or special file): {}", s.display());
             }
+            if !r.not_portable.is_empty() {
+                eprintln!(
+                    "warning: {} item(s) won't unlock on Windows (they unlock fine on Linux and macOS):",
+                    r.not_portable.len()
+                );
+                for (path, why) in r.not_portable.iter().take(10) {
+                    eprintln!("  {path}: {why}");
+                }
+                if r.not_portable.len() > 10 {
+                    eprintln!("  ...and {} more", r.not_portable.len() - 10);
+                }
+            }
             if r.originals_deleted {
                 if r.not_deleted.is_empty() {
                     println!("originals deleted");

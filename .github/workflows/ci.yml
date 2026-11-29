@@ -57,12 +57,62 @@ jobs:
             NOTICE
           if-no-files-found: error
 
-  # The library and CLI should work everywhere, not just on Windows.
+  # Everything on Linux too: build, tests, clippy, the release package, and
+  # the desktop app actually started under a virtual display (Mesa software
+  # rendering) with screenshots uploaded as proof. Ubuntu 22.04, like the
+  # release build, so the binaries run on older distributions as well.
   linux:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
+
       - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+
       - uses: Swatinem/rust-cache@v2
-      - name: Test library and CLI
-        run: cargo test -p bytelock-core -p bytelock
+
+      # ByteLock loads X11, Wayland, fontconfig and the graphics stack at run
+      # time, so building needs no system packages; these are only for running
+      # the app under Xvfb below.
+      - name: Install a virtual display
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends xvfb xauth mesa-vulkan-drivers libgl1-mesa-dri \
+            libegl1 libx11-6 libx11-xcb1 libxcursor1 libxrandr2 libxi6 libxkbcommon0 libxkbcommon-x11-0 \
+            fontconfig fonts-dejavu-core
+
+      - name: Clippy
+        run: cargo clippy --all-targets -- -D warnings
+
+      - name: Test
+        run: cargo test
+
+      - name: Package
+        run: scripts/package-linux.sh
+
+      - name: Run the desktop app
+        run: |
+          mkdir -p shots
+          app=target/release/bytelock-gui
+          run() { timeout 120 xvfb-run -a -s "-screen 0 1280x1024x24" "$app" "$@"; }
+          run --screenshot shots/lock.png
+          run --screenshot shots/about.png --about
+          run --screenshot shots/unlock-v1.png crates/bytelock-core/tests/fixtures/v1-min.blk
+          ls -l shots
+          for f in shots/*.png; do test -s "$f" || { echo "::error::$f is empty"; exit 1; }; done
+
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: linux-gui-screenshots
+          path: shots/
+          if-no-files-found: warn
+
+      - name: Upload build
+        uses: actions/upload-artifact@v4
+        with:
+          name: ByteLock-${{ github.sha }}-linux-x64
+          path: target/dist/*.tar.gz
+          if-no-files-found: error

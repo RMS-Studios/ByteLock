@@ -13,7 +13,7 @@ use zeroize::Zeroizing;
 #[derive(Parser)]
 #[command(
     name = "bytelock",
-    version,
+    version = core::build_info::VERSION,
     about = "Encrypt files and folders with a key only you know."
 )]
 struct Cli {
@@ -74,13 +74,33 @@ fn parse_level(s: &str) -> Result<Level, String> {
 }
 
 fn main() -> ExitCode {
-    match run(Cli::parse()) {
+    let cli = Cli::parse();
+    // Look for a newer build while the command runs.
+    let update = {
+        let (tx, rx) = std::sync::mpsc::channel();
+        std::thread::spawn(move || {
+            let _ = tx.send(core::update::check(Duration::from_secs(3)));
+        });
+        rx
+    };
+    let code = match run(cli) {
         Ok(()) => ExitCode::SUCCESS,
         Err(e) => {
             eprintln!("bytelock: {e}");
             ExitCode::FAILURE
         }
+    };
+    // Don't hold the command up for long on a slow network.
+    if let Ok(Some(r)) = update.recv_timeout(Duration::from_millis(1500)) {
+        eprintln!(
+            "
+bytelock: update available: {} (you have {}). It's recommended to update: {}",
+            r.title,
+            core::build_info::short(),
+            r.url
+        );
     }
+    code
 }
 
 fn read_key_stdin() -> Result<Zeroizing<String>, String> {
@@ -181,6 +201,23 @@ fn run(cli: Cli) -> Result<(), String> {
                 h.kdf.iterations
             );
             println!("padded:  {}", if h.padded { "yes" } else { "no" });
+            let method =
+                core::header::method(h.method).map(|m| format!("{} ({})", m.label(), m.name));
+            let method = method.unwrap_or_else(|| format!("v{}", h.method));
+            println!(
+                "method:  {method}{}",
+                if h.older_method() {
+                    ", older but still supported"
+                } else {
+                    ""
+                }
+            );
+            match &h.made_by {
+                Some(b) => println!("made by: ByteLock build {}", b.describe()),
+                None => println!(
+                    "made by: an early ByteLock (header format 1, hint stored as plain text)"
+                ),
+            }
             if h.hint.is_empty() {
                 println!("hint:    (none)");
             } else {
@@ -222,7 +259,7 @@ fn run(cli: Cli) -> Result<(), String> {
             }
             if !hint.is_empty() {
                 eprintln!(
-                    "note: the hint is stored unencrypted; anyone with the file can read it."
+                    "note: the hint isn't protected by your key. It's hidden from text editors, but any copy of ByteLock can show it to whoever has the file."
                 );
             }
             if delete_originals

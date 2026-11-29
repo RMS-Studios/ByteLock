@@ -3,7 +3,11 @@ use std::sync::mpsc::{self, Receiver};
 use std::sync::Arc;
 use std::time::Duration;
 
-use bytelock_core::{self as core, Info, KeyStrength, Level, LockOptions, Progress, UnlockOptions};
+use bytelock_core::update::{self, Release};
+use bytelock_core::{
+    self as core, build_info, header, Info, KeyStrength, Level, LockOptions, Progress,
+    UnlockOptions,
+};
 use eframe::egui::{self, Color32, RichText, TextEdit, Ui};
 use zeroize::Zeroize;
 
@@ -29,6 +33,61 @@ struct Outcome {
     text: String,
 }
 
+/// Why a locked file's header can't be read, and whether updating ByteLock
+/// would fix it.
+struct InfoError {
+    text: String,
+    needs_update: bool,
+}
+
+/// Checks for a newer build right away and then every 5 seconds. It stops
+/// once it finds one (the prompt is showing), so after the user answers it
+/// doesn't ask again until ByteLock is restarted.
+fn watch_updates(ctx: egui::Context, fake: bool) -> Option<Receiver<Release>> {
+    if !fake && (update::disabled() || !build_info::known()) {
+        return None;
+    }
+    let (tx, rx) = mpsc::channel();
+    std::thread::Builder::new()
+        .name("update-check".into())
+        .spawn(move || loop {
+            let found = if fake {
+                Some(fake_release())
+            } else {
+                update::check(Duration::from_secs(4))
+            };
+            if let Some(r) = found {
+                let _ = tx.send(r);
+                ctx.request_repaint();
+                return;
+            }
+            std::thread::sleep(Duration::from_secs(5));
+        })
+        .ok()?;
+    Some(rx)
+}
+
+/// For screenshots of the prompt before any real release exists.
+fn fake_release() -> Release {
+    Release {
+        commit: "f00dfacecafe0000000000000000000000000000".into(),
+        short: "f00dfac".into(),
+        commit_time: build_info::commit_time() + 1,
+        date: "2026-12-01".into(),
+        title: "ByteLock f00dfac (2026-12-01)".into(),
+        url: format!("https://github.com/{}/releases/latest", update::REPO),
+    }
+}
+
+fn load_logo(ctx: &egui::Context) -> Option<egui::TextureHandle> {
+    let img = image::load_from_memory(include_bytes!("../../../assets/icon/bytelock-64.png"))
+        .ok()?
+        .to_rgba8();
+    let size = [img.width() as usize, img.height() as usize];
+    let color = egui::ColorImage::from_rgba_unmultiplied(size, img.as_raw());
+    Some(ctx.load_texture("bytelock-logo", color, egui::TextureOptions::LINEAR))
+}
+
 pub struct App {
     tab: Tab,
 
@@ -45,7 +104,7 @@ pub struct App {
     strength: Option<KeyStrength>,
 
     locked: Option<PathBuf>,
-    info: Option<Result<Info, String>>,
+    info: Option<Result<Info, InfoError>>,
     ukey: String,
     show_ukey: bool,
     uout: Option<PathBuf>,
@@ -56,6 +115,10 @@ pub struct App {
 
     shot: Option<PathBuf>,
     shot_frames: u32,
+
+    logo: Option<egui::TextureHandle>,
+    update_rx: Option<Receiver<Release>>,
+    update: Option<Release>,
 }
 
 impl App {
@@ -64,6 +127,7 @@ impl App {
         paths: Vec<PathBuf>,
         shot: Option<PathBuf>,
         key: Option<String>,
+        fake_update: bool,
     ) -> Self {
         cc.egui_ctx.global_style_mut(|s| {
             s.spacing.item_spacing = egui::vec2(8.0, 7.0);
@@ -92,6 +156,9 @@ impl App {
             outcome: None,
             shot,
             shot_frames: 0,
+            logo: load_logo(&cc.egui_ctx),
+            update_rx: watch_updates(cc.egui_ctx.clone(), fake_update),
+            update: None,
         };
         app.add_paths(paths);
         if let Some(k) = key {
@@ -118,7 +185,15 @@ impl App {
     }
 
     fn open_locked(&mut self, p: PathBuf) {
-        self.info = Some(core::info(&p).map_err(|e| e.to_string()));
+        self.info = Some(core::info(&p).map_err(|e| InfoError {
+            needs_update: matches!(
+                e,
+                core::Error::UnsupportedMethod { .. }
+                    | core::Error::NeedsNewer { .. }
+                    | core::Error::UnsupportedVersion(_)
+            ),
+            text: title_case(&e.to_string()),
+        }));
         self.locked = Some(p);
         self.tab = Tab::Unlock;
     }
@@ -308,7 +383,7 @@ impl App {
                 .desired_width(f32::INFINITY),
         );
         ui.label(
-            RichText::new("The hint is saved unencrypted. Anyone who has the file can read it, so make it mean something only to you.")
+            RichText::new("The hint isn't protected by your key. It's hidden from text editors, but any copy of ByteLock shows it to whoever has the file, so make it mean something only to you.")
                 .small()
                 .weak(),
         );
@@ -484,7 +559,21 @@ impl App {
         match &self.info {
             None => return,
             Some(Err(e)) => {
-                ui.label(RichText::new(e).color(ERROR));
+                egui::Frame::group(ui.style()).show(ui, |ui| {
+                    ui.set_width(ui.available_width());
+                    ui.add(egui::Label::new(RichText::new(&e.text).color(ERROR)).wrap());
+                    if e.needs_update {
+                        ui.add_space(4.0);
+                        let url = format!("https://github.com/{}/releases/latest", update::REPO);
+                        if ui
+                            .button("Get the latest ByteLock")
+                            .on_hover_text(&url)
+                            .clicked()
+                        {
+                            ui.ctx().open_url(egui::OpenUrl::new_tab(&url));
+                        }
+                    }
+                });
                 return;
             }
             Some(Ok(info)) => {
@@ -507,6 +596,23 @@ impl App {
                         ))
                         .small()
                         .weak(),
+                    );
+                    let method = header::method(h.method)
+                        .map(|m| m.label())
+                        .unwrap_or_else(|| format!("v{}", h.method));
+                    let made = match &h.made_by {
+                        Some(b) => format!("made by build {}", b.describe()),
+                        None => "made by an early ByteLock (hint stored as plain text)".to_string(),
+                    };
+                    let older = if h.older_method() {
+                        ", older but still supported"
+                    } else {
+                        ""
+                    };
+                    ui.label(
+                        RichText::new(format!("encryption {method}{older} · {made}"))
+                            .small()
+                            .weak(),
                     );
                 });
             }
@@ -626,6 +732,9 @@ impl eframe::App for App {
         egui::Panel::top("tabs").show(ui, |ui| {
             ui.add_space(4.0);
             ui.horizontal(|ui| {
+                if let Some(logo) = &self.logo {
+                    ui.add(egui::Image::new((logo.id(), egui::vec2(22.0, 22.0))));
+                }
                 ui.label(RichText::new("ByteLock").strong().size(18.0));
                 ui.add_space(16.0);
                 ui.selectable_value(&mut self.tab, Tab::Lock, RichText::new("Lock").size(15.0));
@@ -634,6 +743,18 @@ impl eframe::App for App {
                     Tab::Unlock,
                     RichText::new("Unlock").size(15.0),
                 );
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    ui.label(
+                        RichText::new(format!("build {}", build_info::short()))
+                            .small()
+                            .weak(),
+                    )
+                    .on_hover_text(format!(
+                        "ByteLock {}\nOpens encryption up to v{}",
+                        build_info::VERSION,
+                        header::max_method()
+                    ));
+                });
             });
             ui.add_space(4.0);
         });
@@ -653,11 +774,75 @@ impl eframe::App for App {
                 });
         });
         self.confirm_delete_prompt(ui);
+        self.update_prompt(ui);
         self.screenshot(ui);
     }
 }
 
 impl App {
+    fn update_prompt(&mut self, ui: &mut Ui) {
+        if let Some(rx) = &self.update_rx {
+            if let Ok(r) = rx.try_recv() {
+                self.update = Some(r);
+                self.update_rx = None;
+            }
+        }
+        if self.confirm_delete {
+            return; // one prompt at a time; this one waits
+        }
+        let Some(r) = self.update.clone() else { return };
+        let mut close = false;
+        let resp = egui::Modal::new(egui::Id::unique("update-available")).show(ui.ctx(), |ui| {
+            ui.set_width(420.0);
+            ui.horizontal(|ui| {
+                if let Some(logo) = &self.logo {
+                    ui.add(egui::Image::new((logo.id(), egui::vec2(36.0, 36.0))));
+                }
+                ui.vertical(|ui| {
+                    ui.label(RichText::new("Update available").strong().size(18.0));
+                    ui.label(RichText::new("It's recommended to update.").color(ACCENT));
+                });
+            });
+            ui.add_space(8.0);
+            egui::Grid::new("update-versions")
+                .num_columns(2)
+                .spacing([12.0, 4.0])
+                .show(ui, |ui| {
+                    ui.label("New build");
+                    ui.label(
+                        RichText::new(format!("{} ({})", r.short, r.date))
+                            .monospace()
+                            .strong(),
+                    );
+                    ui.end_row();
+                    ui.label("You have");
+                    ui.label(RichText::new(build_info::short()).monospace());
+                    ui.end_row();
+                });
+            ui.add_space(10.0);
+            ui.horizontal(|ui| {
+                if ui
+                    .button(RichText::new("  Update  ").strong())
+                    .on_hover_text(&r.url)
+                    .clicked()
+                {
+                    ui.ctx().open_url(egui::OpenUrl::new_tab(&r.url));
+                    close = true;
+                }
+                if ui
+                    .button("Ignore")
+                    .on_hover_text("Don't ask again until ByteLock is restarted")
+                    .clicked()
+                {
+                    close = true;
+                }
+            });
+        });
+        if close || resp.should_close() {
+            self.update = None;
+        }
+    }
+
     fn screenshot(&mut self, ui: &mut Ui) {
         let Some(out) = &self.shot else { return };
         self.shot_frames += 1;

@@ -1,0 +1,91 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "cargo build",
+      "type": "shell",
+      "command": "cargo build",
+      "group": { "kind": "build", "isDefault": true },
+      "problemMatcher": ["$rustc"],
+      "detail": "Debug builds of bytelock (CLI) and bytelock-gui."
+    },
+    {
+      "label": "cargo build --release",
+      "type": "shell",
+      "command": "cargo build --release",
+      "group": "build",
+      "problemMatcher": ["$rustc"],
+      "detail": "Optimized builds of the CLI and the desktop app."
+    },
+    {
+      "label": "cargo test",
+      "type": "shell",
+      "command": "cargo test",
+      "group": { "kind": "test", "isDefault": true },
+      "problemMatcher": ["$rustc"],
+      "options": { "env": { "BYTELOCK_NO_UPDATE_CHECK": "1" } },
+      "detail": "Round trips, tamper tests, header formats and the CLI end to end."
+    },
+    {
+      "label": "cargo clippy",
+      "type": "shell",
+      "command": "cargo clippy --all-targets",
+      "problemMatcher": ["$rustc"]
+    },
+    {
+      "label": "cargo fmt --check",
+      "type": "shell",
+      "command": "cargo fmt --all --check",
+      "problemMatcher": []
+    },
+    {
+      "label": "run GUI",
+      "type": "shell",
+      "command": "cargo run -p bytelock-gui",
+      "problemMatcher": ["$rustc"]
+    },
+    {
+      "label": "run GUI with update prompt",
+      "type": "shell",
+      "command": "cargo run -p bytelock-gui -- --fake-update",
+      "problemMatcher": ["$rustc"],
+      "detail": "Shows the update prompt as if a newer build had been released."
+    },
+    {
+      "label": "regenerate icon",
+      "type": "shell",
+      "command": "cargo run -p icongen -- --preview target/icon-preview.png",
+      "problemMatcher": ["$rustc"],
+      "detail": "Renders assets/icon/bytelock.svg into the PNGs and bytelock.ico, plus a preview sheet."
+    },
+    {
+      "label": "package release",
+      "type": "shell",
+      "command": "./scripts/package.ps1",
+      "problemMatcher": [],
+      "detail": "Builds target/dist/ByteLock-<commit>-windows-x64.zip and build.json, like the release workflow."
+    },
+    {
+      "label": "levels",
+      "type": "shell",
+      "command": "cargo run -q -p bytelock -- levels",
+      "problemMatcher": ["$rustc"],
+      "presentation": { "reveal": "always", "panel": "dedicated", "clear": true }
+    },
+    {
+      "label": "info on a .blk",
+      "type": "shell",
+      "command": "cargo run -q -p bytelock -- info '${input:blk}'",
+      "problemMatcher": ["$rustc"],
+      "presentation": { "reveal": "always", "panel": "dedicated", "clear": true }
+    }
+  ],
+  "inputs": [
+    {
+      "id": "blk",
+      "type": "promptString",
+      "description": "Path to a .blk file",
+      "default": "crates/bytelock-core/tests/fixtures/v1-min.blk"
+    }
+  ]
+}

@@ -10,8 +10,11 @@ name = "bytelock-gui"
 path = "src/main.rs"
 
 [dependencies]
-bytelock-core = { path = "../bytelock-core" }
+bytelock-core = { path = "../bytelock-core", features = ["update"] }
 eframe = "0.37.0"
 image = { version = "0.25", default-features = false, features = ["png"] }
 rfd = "0.18.0"
 zeroize = "1"
+
+[build-dependencies]
+embed-resource = "3.0.12"

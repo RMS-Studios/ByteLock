@@ -1,0 +1,60 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Debug GUI",
+      "type": "cppvsdbg",
+      "request": "launch",
+      "program": "${workspaceFolder}/target/debug/bytelock-gui.exe",
+      "args": [],
+      "cwd": "${workspaceFolder}",
+      "environment": [{ "name": "RUST_BACKTRACE", "value": "1" }],
+      "console": "integratedTerminal",
+      "preLaunchTask": "cargo build"
+    },
+    {
+      "name": "Debug GUI with update prompt",
+      "type": "cppvsdbg",
+      "request": "launch",
+      "program": "${workspaceFolder}/target/debug/bytelock-gui.exe",
+      "args": ["--fake-update"],
+      "cwd": "${workspaceFolder}",
+      "environment": [{ "name": "RUST_BACKTRACE", "value": "1" }],
+      "console": "integratedTerminal",
+      "preLaunchTask": "cargo build"
+    },
+    {
+      "name": "Debug GUI on the v1 fixture",
+      "type": "cppvsdbg",
+      "request": "launch",
+      "program": "${workspaceFolder}/target/debug/bytelock-gui.exe",
+      "args": ["crates/bytelock-core/tests/fixtures/v1-min.blk"],
+      "cwd": "${workspaceFolder}",
+      "environment": [{ "name": "RUST_BACKTRACE", "value": "1" }],
+      "console": "integratedTerminal",
+      "preLaunchTask": "cargo build"
+    },
+    {
+      "name": "Debug CLI: info",
+      "type": "cppvsdbg",
+      "request": "launch",
+      "program": "${workspaceFolder}/target/debug/bytelock.exe",
+      "args": ["info", "${input:blk}"],
+      "cwd": "${workspaceFolder}",
+      "environment": [
+        { "name": "RUST_BACKTRACE", "value": "1" },
+        { "name": "BYTELOCK_NO_UPDATE_CHECK", "value": "1" }
+      ],
+      "console": "integratedTerminal",
+      "preLaunchTask": "cargo build"
+    }
+  ],
+  "inputs": [
+    {
+      "id": "blk",
+      "type": "promptString",
+      "description": "Path to a .blk file",
+      "default": "crates/bytelock-core/tests/fixtures/v1-min.blk"
+    }
+  ]
+}

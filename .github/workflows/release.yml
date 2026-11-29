@@ -1,0 +1,74 @@
+# Publishes a release, only when someone runs it: Actions tab -> Release ->
+# "Run workflow" (pick the branch), or `gh workflow run release.yml`.
+# The release is titled with the commit it was built from, e.g.
+# "ByteLock 146e19b (2026-11-28)", tagged build-146e19b, with the Windows
+# package and build.json attached. The apps' update check reads build.json
+# from the latest release, so publishing here is what tells users to update.
+# (While the repository is private, the apps can't see releases.)
+name: Release
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    env:
+      BYTELOCK_NO_UPDATE_CHECK: "1"
+      CARGO_TERM_COLOR: always
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # Full history and tags: the release notes list commits since the
+          # previous release.
+          fetch-depth: 0
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Test
+        run: cargo test
+
+      - name: Package
+        id: pkg
+        shell: pwsh
+        run: ./scripts/package.ps1
+
+      - name: Release notes
+        shell: pwsh
+        run: ./scripts/release-notes.ps1 -Out release-notes.md
+
+      - name: Publish release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = '${{ steps.pkg.outputs.tag }}'
+          gh release view $tag 2>$null
+          if ($LASTEXITCODE -eq 0) {
+            Write-Host "Release $tag already exists; nothing to do."
+            exit 0
+          }
+          for ($try = 1; $try -le 3; $try++) {
+            gh release create $tag `
+              '${{ steps.pkg.outputs.zip }}' `
+              '${{ steps.pkg.outputs.json }}' `
+              --target '${{ github.sha }}' `
+              --title '${{ steps.pkg.outputs.title }}' `
+              --notes-file release-notes.md `
+              --latest
+            if ($LASTEXITCODE -eq 0) { exit 0 }
+            Write-Host "Publishing failed (attempt $try of 3)."
+            gh release delete $tag --yes --cleanup-tag 2>$null
+            if ($try -lt 3) { Start-Sleep -Seconds 30 }
+          }
+          Write-Host "::error::GitHub refused to create the release. Check Settings -> Actions -> General -> Workflow permissions, or publish locally: scripts/package.ps1, scripts/release-notes.ps1, gh release create."
+          exit 1

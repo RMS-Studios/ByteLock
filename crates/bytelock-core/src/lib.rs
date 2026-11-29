@@ -5,8 +5,11 @@
 //!   of them, is stored.
 //! * The contents (names, folders and data) are encrypted with
 //!   XChaCha20-Poly1305 in 64 KiB authenticated chunks ([`stream`]).
-//! * The optional hint is stored as plain text in the header, readable by
-//!   anyone, and protected against changes.
+//! * The header ([`header`]) holds the hint, the Argon2id settings, the
+//!   encryption method and the commit of the build that made the file. It is
+//!   sealed under a key built into every ByteLock, so any build can show the
+//!   hint without your key, but it isn't readable as plain text. That key is
+//!   not a secret: only the contents are protected by your key.
 //!
 //! Locking writes to a temporary file, decrypts it again to check it, and
 //! only then gives it its real name. Unlocking decrypts into a temporary
@@ -14,11 +17,14 @@
 //! including the last, has authenticated.
 
 pub mod archive;
+pub mod build_info;
 mod error;
 pub mod header;
 pub mod level;
 mod progress;
 pub mod stream;
+#[cfg(feature = "update")]
+pub mod update;
 
 use std::collections::HashSet;
 use std::fs::{self, File};
@@ -32,7 +38,7 @@ use zeroize::Zeroizing;
 use archive::{TAG_DIR, TAG_END, TAG_FILE};
 use error::{from_io, IoContext};
 pub use error::{Error, Result};
-pub use header::Header;
+pub use header::{Header, MadeBy};
 pub use level::{KdfParams, Level};
 pub use progress::{Progress, Stage};
 use stream::{OpenReader, SealWriter};
@@ -119,6 +125,18 @@ pub fn info(path: &Path) -> Result<Info> {
 /// for. The passphrase is Unicode-normalized (NFC) first so the same key
 /// typed on different systems gives the same bytes.
 pub fn derive_key(passphrase: &str, header: &Header) -> Result<Zeroizing<[u8; 32]>> {
+    // Method 1 is the only one so far. A future method gets its own arm
+    // here (and in the stream), and this one stays for older files.
+    match header.method {
+        1 => {}
+        _ => {
+            return Err(Error::UnsupportedMethod {
+                file: header.method,
+                supported: header::max_method(),
+                made_by: header.made_by.as_ref().map(|b| b.describe()),
+            })
+        }
+    }
     let k = &header.kdf;
     let params = Params::new(k.mem_kib, k.iterations, k.lanes, Some(32))
         .map_err(|_| Error::BadHeader("key derivation settings out of range"))?;

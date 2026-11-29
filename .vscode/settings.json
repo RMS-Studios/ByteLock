@@ -1,0 +1,34 @@
+{
+  "files.eol": "\n",
+  "files.insertFinalNewline": true,
+  "files.trimTrailingWhitespace": true,
+  "files.exclude": {
+    "**/target": true
+  },
+  "files.watcherExclude": {
+    "**/target/**": true
+  },
+  "search.exclude": {
+    "**/target": true,
+    "assets/icon/*.png": true,
+    "assets/icon/*.ico": true
+  },
+  "files.associations": {
+    "*.blk": "binary"
+  },
+  "rust-analyzer.cargo.buildScripts.enable": true,
+  "rust-analyzer.cargo.features": ["bytelock-core/update"],
+  "rust-analyzer.check.command": "clippy",
+  "rust-analyzer.check.allTargets": true,
+  "rust-analyzer.lens.enable": true,
+  "rust-analyzer.runnables.extraEnv": {
+    "RUST_BACKTRACE": "1",
+    "BYTELOCK_NO_UPDATE_CHECK": "1"
+  },
+  "[rust]": {
+    "editor.defaultFormatter": "rust-lang.rust-analyzer",
+    "editor.formatOnSave": false,
+    "editor.rulers": [120]
+  },
+  "terminal.integrated.defaultProfile.windows": "PowerShell"
+}

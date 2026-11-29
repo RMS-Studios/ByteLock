@@ -6,16 +6,43 @@ pub type Result<T, E = Error> = std::result::Result<T, E>;
 pub enum Error {
     /// The authentication tag didn't match. ByteLock stores nothing that
     /// could tell a wrong key apart from a damaged file, by design.
-    #[error("wrong key, or the file has been damaged or changed")]
+    #[error("can't decrypt: wrong key, or the file has been damaged or changed")]
     WrongKeyOrCorrupt,
 
-    #[error("not a ByteLock file")]
+    #[error("can't decrypt: this isn't a ByteLock file")]
     NotBytelock,
 
-    #[error("this file was made by a newer version of ByteLock (format {0})")]
+    /// A header layout this build doesn't know.
+    #[error(
+        "can't decrypt: this file uses header format {0}, which this version of ByteLock doesn't know. \
+         Update ByteLock to open it"
+    )]
     UnsupportedVersion(u8),
 
-    #[error("the file's header is damaged ({0})")]
+    /// The file was encrypted with a method version newer than this build
+    /// supports (e.g. the file is v3, this build goes up to v2).
+    #[error(
+        "can't decrypt: this file uses encryption v{file}, but this version of ByteLock only supports up to \
+         v{supported}. Update ByteLock to open it{}",
+        made_by_note(.made_by)
+    )]
+    UnsupportedMethod {
+        file: u16,
+        supported: u16,
+        made_by: Option<String>,
+    },
+
+    /// The file needs a header field this build doesn't know: a newer
+    /// ByteLock made it.
+    #[error(
+        "can't decrypt: this file needs features from a newer version of ByteLock. Update ByteLock to open it{}",
+        made_by_note(.made_by)
+    )]
+    NeedsNewer { made_by: Option<String> },
+
+    /// The header (metadata) couldn't be read: damaged, cut short or
+    /// tampered with. Nothing was decrypted or written.
+    #[error("can't decrypt: this file's metadata is corrupted ({0})")]
     BadHeader(&'static str),
 
     #[error("{0}")]
@@ -33,6 +60,13 @@ pub enum Error {
         #[source]
         source: std::io::Error,
     },
+}
+
+fn made_by_note(made_by: &Option<String>) -> String {
+    made_by
+        .as_ref()
+        .map(|b| format!(" (the file was made by build {b})"))
+        .unwrap_or_default()
 }
 
 /// Marker carried inside an `io::Error` when a chunk fails to authenticate,

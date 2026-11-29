@@ -1,6 +1,7 @@
 [workspace]
 resolver = "2"
-members = ["crates/bytelock-core", "crates/bytelock", "crates/bytelock-gui"]
+members = ["crates/bytelock-core", "crates/bytelock", "crates/bytelock-gui", "tools/icongen"]
+default-members = ["crates/bytelock-core", "crates/bytelock", "crates/bytelock-gui"]
 
 [workspace.package]
 version = "0.1.0"

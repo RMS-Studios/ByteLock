@@ -438,7 +438,10 @@ fn high_levels_pad_size_and_hide_name() {
         fs::metadata(&lb.output).unwrap().len()
     );
     let ma = bl::lock(&[a], KEY, &opts(Level::Min), None).unwrap();
-    assert!(fs::metadata(&ma.output).unwrap().len() < 200);
+    assert!(
+        fs::metadata(&ma.output).unwrap().len() < 400,
+        "min level adds no padding beyond the fixed-size header"
+    );
 }
 
 #[test]

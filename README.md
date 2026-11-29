@@ -1,3 +1,5 @@
+<p align="center"><img src="assets/icon/bytelock-128.png" width="96" alt="ByteLock icon"></p>
+
 # ByteLock
 
 Encrypt a file, several files, or a whole folder with a key you choose.
@@ -31,7 +33,7 @@ shows straight away. Type the key and press **Unlock**.
 bytelock lock <files or folders...> [-l min|standard|high|max] [--hint TEXT] [-o OUT]
               [--overwrite] [--delete-originals] [--yes] [--key-stdin]
 bytelock unlock <file.blk> [-o FOLDER] [--overwrite] [--key-stdin]
-bytelock info <file.blk>        # hint, level and size, no key needed
+bytelock info <file.blk>        # hint, level, encryption version, which build made it; no key needed
 bytelock levels                 # what the strength levels mean
 ```
 
@@ -77,11 +79,48 @@ the encrypted data, not in the header.
 
 ## The hint
 
-The hint is stored **in plain text** at the start of the `.blk` file. Anyone
-who has the file can read it with `bytelock info` or a text editor. Make it
-something that only means something to you. ByteLock refuses a hint that
-contains the key itself. The hint can't be changed without breaking the file:
-it is authenticated along with everything else.
+The hint is **not protected by your key**. It lives in the file's header,
+which is sealed under a key built into ByteLock so that every copy of
+ByteLock can show the hint before you type anything. That keeps it out of
+text editors and hex dumps, but anyone with ByteLock (or its source) can
+read it. Make it something that only means something to you. ByteLock
+refuses a hint that contains the key itself. The hint can't be changed
+without breaking the file: it is authenticated along with everything else.
+
+Files from the very first build (header format 1) store the hint as plain
+text. They still open normally.
+
+## Encryption versions and old files
+
+Every file records which **encryption method version** it was made with
+(currently **v1**: Argon2id key, XChaCha20-Poly1305 in 64 KiB chunks) and the
+commit of the ByteLock build that made it. If a later ByteLock switches to a
+v2, it keeps the v1 code, reads the version from each file and opens it with
+the method it was made with. Old files never stop working.
+
+If a file was made with a version this ByteLock doesn't have yet, it says so
+instead of failing silently:
+
+> can't decrypt: this file uses encryption v3, but this version of ByteLock
+> only supports up to v2. Update ByteLock to open it
+
+The app adds a button to the download page. A file whose header (metadata) is
+damaged gives "can't decrypt: this file's metadata is corrupted". In both
+cases nothing is decrypted or written.
+
+## Updates
+
+The app checks GitHub for a newer release when it starts. If there is one, it
+shows **Update available** ("It's recommended to update") with **Update**,
+which opens the release page, and **Ignore**, which hides it until the next
+start. The CLI prints a one-line note after a command. Set
+`BYTELOCK_NO_UPDATE_CHECK=1` to turn checks off. Builds made outside git
+never check.
+
+Releases come from the **Release** workflow (Actions tab -> Release -> Run
+workflow). It attaches the Windows zip and a `build.json` that the update
+check reads. While the repository is private, the check can't see releases,
+because GitHub hides private downloads from anonymous requests.
 
 ## Safety guarantees
 
@@ -117,14 +156,27 @@ it is authenticated along with everything else.
   key and buffers when done, but can't control copies the OS or the GUI
   toolkit make.
 
-## File format (version 1)
+## File format
+
+New files use **header format 2**:
 
 ```
-"BYTELOCK" | version 1 | level | flags | kdf=Argon2id | mem_kib u32 | passes u32 | lanes u32
-| salt 16 | nonce prefix 19 | hint_len u16 | hint (UTF-8)
-| XChaCha20-Poly1305 STREAM (aead crate, BE32): 64 KiB chunks, 16-byte tag each,
-  whole header as associated data
+"BYTELOCK" | format 2 | meta nonce 24 | meta len u32 | sealed metadata
+| contents: XChaCha20-Poly1305 STREAM (aead crate, BE32), 64 KiB chunks,
+  16-byte tag each, whole header as associated data
 ```
+
+The metadata is a list of `tag len value` fields: encryption method version,
+Argon2id settings, salt, stream nonce, level, flags, hint, and the build that
+made the file (commit and commit time). It's padded to at least 256 bytes so
+short hints don't show in the size, then sealed with XChaCha20-Poly1305 under
+a fixed key derived from a public string. Fields with the high tag bit set are
+required: a build that doesn't know one asks for an update. Others are
+skipped, so later builds can add information that older builds read past.
+See `crates/bytelock-core/src/header.rs` for the byte-level layout.
+
+Header format 1 (first build only) has the same fields in plain text and no
+build stamp. ByteLock still reads it.
 
 The decrypted contents are a list of entries: `0x01 path` for a folder,
 `0x02 path size bytes` for a file, then `0x00` and zero padding. Paths are
@@ -142,17 +194,25 @@ Needs Rust (stable). On Windows, `~/.cargo/bin` must be on `PATH`.
 
 ```
 cargo build --release          # target/release/bytelock(.exe) and bytelock-gui(.exe)
-cargo test --workspace
+cargo test
+cargo run -p icongen           # re-render assets/icon from bytelock.svg
+scripts/package.ps1            # the release zip and build.json, in target/dist
 ```
+
+CI (`.github/workflows/ci.yml`) runs format, clippy and tests on Windows and
+Linux for every push and uploads the Windows build as an artifact.
 
 The tests cover round trips for single files, several files and folders
 (nested, empty folders, empty files, chunk-boundary sizes, Unicode names),
 wrong keys, every header byte and sample ciphertext bytes flipped,
 truncation, appended data, swapped chunks, overwrite rules, deleting
-originals, padding, malicious paths, cancelling, and the CLI end to end.
+originals, padding, malicious paths, cancelling, header formats (a real
+format 1 file from the first build, hidden metadata, newer encryption
+versions, garbage headers that must not crash), and the CLI end to end.
 
 Layout: `crates/bytelock-core` (library: format, crypto, lock and unlock),
-`crates/bytelock` (CLI), `crates/bytelock-gui` (egui desktop app).
+`crates/bytelock` (CLI), `crates/bytelock-gui` (egui desktop app),
+`tools/icongen` (icon renderer), `scripts` (packaging).
 
 ## License
 

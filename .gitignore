@@ -1,2 +1,3 @@
 /target
 *.blk
+!crates/bytelock-core/tests/fixtures/*.blk

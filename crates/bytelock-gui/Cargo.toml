@@ -1,9 +1,16 @@
+# ByteLock - made by RMS Studios.
+# Copyright (C) 2026 RMS Studios <https://github.com/RMS-Studios/ByteLock>
+# SPDX-License-Identifier: GPL-3.0-or-later
+# This header must be kept in all copies and modified versions (see NOTICE, GPL-3.0 section 7(b)).
+
 [package]
 name = "bytelock-gui"
 description = "Lock files and folders with a key: desktop app"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
+authors.workspace = true
+repository.workspace = true
 
 [[bin]]
 name = "bytelock-gui"

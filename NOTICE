@@ -1,0 +1,53 @@
+ByteLock
+Copyright (C) 2026 RMS Studios
+https://github.com/RMS-Studios/ByteLock
+
+ByteLock was created by RMS Studios and is maintained by RMS Studios.
+
+This program is free software: you can redistribute it and/or modify it
+under the terms of the GNU General Public License as published by the Free
+Software Foundation, either version 3 of the License, or (at your option)
+any later version.
+
+This program is distributed in the hope that it will be useful, but WITHOUT
+ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
+FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License in the
+LICENSE file for more details.
+
+
+Additional terms (GNU GPL version 3, section 7)
+------------------------------------------------
+
+As allowed by section 7 of the GNU General Public License version 3, the
+following additional terms apply to ByteLock and to every work based on it.
+They are part of the license; anyone who conveys ByteLock or a modified
+version of it must pass them on.
+
+(b) Attribution. You must keep, unchanged, in every copy and every modified
+    version:
+      - the copyright and attribution header at the top of each source file
+        ("ByteLock - made by RMS Studios. Copyright (C) 2026 RMS Studios ...");
+      - this NOTICE file;
+      - the "Copyright (C) 2026 RMS Studios" notice in the program's
+        Appropriate Legal Notices (the About window of the desktop app and
+        the output of `bytelock --version`).
+    You may add your own copyright lines for your changes next to ours.
+
+(c) Origin. Modified versions must be marked as changed, with the date and
+    who changed them, and must not be presented as the original ByteLock
+    made by RMS Studios.
+
+(e) Names. This license does not grant any right to use the names
+    "RMS Studios" or "ByteLock", or the ByteLock icon, to name, endorse or
+    promote a modified version, except to state truthfully that it is based
+    on ByteLock by RMS Studios.
+
+
+Third-party software
+--------------------
+
+ByteLock is built on open-source Rust libraries (among them the RustCrypto
+argon2 and chacha20poly1305 crates, blake3, egui/eframe, clap, ureq and
+zxcvbn), each under its own license (MIT, Apache-2.0, ISC, BSD or similar,
+all compatible with the GPL version 3). Cargo.lock lists every library and
+version; each library's license is in its source package.

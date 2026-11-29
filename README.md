@@ -1,3 +1,9 @@
+<!--
+  ByteLock - made by RMS Studios.
+  Copyright (C) 2026 RMS Studios <https://github.com/RMS-Studios/ByteLock>
+  SPDX-License-Identifier: GPL-3.0-or-later
+  This header must be kept in all copies and modified versions (see NOTICE, GPL-3.0 section 7(b)).
+-->
 <p align="center"><img src="assets/icon/bytelock-128.png" width="96" alt="ByteLock icon"></p>
 
 # ByteLock
@@ -216,4 +222,24 @@ Layout: `crates/bytelock-core` (library: format, crypto, lock and unlock),
 
 ## License
 
-Apache-2.0
+ByteLock is made by **RMS Studios**. Copyright (C) 2026 RMS Studios.
+
+It's free software under the **GNU General Public License, version 3 or any
+later version** (`GPL-3.0-or-later`, see [LICENSE](LICENSE)). You can use,
+study, share and change it. If you share a modified version, it must stay
+open source under the same license.
+
+[NOTICE](NOTICE) adds three terms the GPL allows (section 7):
+
+- **Keep the attribution.** The copyright header at the top of every source
+  file, the NOTICE file, and the RMS Studios copyright in the About window and
+  `bytelock --version` must stay in every copy and every modified version.
+  You can add your own copyright lines next to ours.
+- **Mark changes.** Modified versions must say they were changed and must not
+  pass themselves off as the original ByteLock.
+- **Names.** The license doesn't let anyone use the RMS Studios or ByteLock
+  names or the icon to promote a modified version.
+
+New source files need the header too: run `python scripts/add-headers.py`.
+A test (`crates/bytelock-core/tests/headers.rs`) fails CI if any file is
+missing it.

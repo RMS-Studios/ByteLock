@@ -1,3 +1,8 @@
+// ByteLock - made by RMS Studios.
+// Copyright (C) 2026 RMS Studios <https://github.com/RMS-Studios/ByteLock>
+// SPDX-License-Identifier: GPL-3.0-or-later
+// This header must be kept in all copies and modified versions (see NOTICE, GPL-3.0 section 7(b)).
+
 //! `bytelock`: lock and unlock files and folders from the command line.
 
 use std::io::{self, BufRead, IsTerminal, Write};
@@ -14,6 +19,8 @@ use zeroize::Zeroizing;
 #[command(
     name = "bytelock",
     version = core::build_info::VERSION,
+    long_version = core::build_info::LONG_VERSION,
+    after_help = "ByteLock - made by RMS Studios. Free software under the GNU GPL v3 or later; `bytelock --version` shows the full notice.",
     about = "Encrypt files and folders with a key only you know."
 )]
 struct Cli {

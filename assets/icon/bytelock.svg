@@ -1,3 +1,9 @@
+<!--
+  ByteLock - made by RMS Studios.
+  Copyright (C) 2026 RMS Studios <https://github.com/RMS-Studios/ByteLock>
+  SPDX-License-Identifier: GPL-3.0-or-later
+  This header must be kept in all copies and modified versions (see NOTICE, GPL-3.0 section 7(b)).
+-->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
   <!-- ByteLock icon: a padlock on a deep navy tile, its body a grid of
        bytes, some lit. Source of truth for every icon size; regenerate the

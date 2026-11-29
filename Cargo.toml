@@ -1,3 +1,8 @@
+# ByteLock - made by RMS Studios.
+# Copyright (C) 2026 RMS Studios <https://github.com/RMS-Studios/ByteLock>
+# SPDX-License-Identifier: GPL-3.0-or-later
+# This header must be kept in all copies and modified versions (see NOTICE, GPL-3.0 section 7(b)).
+
 [workspace]
 resolver = "2"
 members = ["crates/bytelock-core", "crates/bytelock", "crates/bytelock-gui", "tools/icongen"]
@@ -6,7 +11,9 @@ default-members = ["crates/bytelock-core", "crates/bytelock", "crates/bytelock-g
 [workspace.package]
 version = "0.1.0"
 edition = "2021"
-license = "Apache-2.0"
+license = "GPL-3.0-or-later"
+authors = ["RMS Studios"]
+repository = "https://github.com/RMS-Studios/ByteLock"
 
 # Argon2 and the cipher are unbearably slow unoptimized, which would make
 # debug builds and tests take minutes per key derivation.

@@ -1,3 +1,8 @@
+// ByteLock - made by RMS Studios.
+// Copyright (C) 2026 RMS Studios <https://github.com/RMS-Studios/ByteLock>
+// SPDX-License-Identifier: GPL-3.0-or-later
+// This header must be kept in all copies and modified versions (see NOTICE, GPL-3.0 section 7(b)).
+
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{self, Receiver};
 use std::sync::Arc;
@@ -119,6 +124,7 @@ pub struct App {
     logo: Option<egui::TextureHandle>,
     update_rx: Option<Receiver<Release>>,
     update: Option<Release>,
+    show_about: bool,
 }
 
 impl App {
@@ -128,6 +134,7 @@ impl App {
         shot: Option<PathBuf>,
         key: Option<String>,
         fake_update: bool,
+        show_about: bool,
     ) -> Self {
         cc.egui_ctx.global_style_mut(|s| {
             s.spacing.item_spacing = egui::vec2(8.0, 7.0);
@@ -159,6 +166,7 @@ impl App {
             logo: load_logo(&cc.egui_ctx),
             update_rx: watch_updates(cc.egui_ctx.clone(), fake_update),
             update: None,
+            show_about,
         };
         app.add_paths(paths);
         if let Some(k) = key {
@@ -744,6 +752,9 @@ impl eframe::App for App {
                     RichText::new("Unlock").size(15.0),
                 );
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    if ui.small_button("About").clicked() {
+                        self.show_about = true;
+                    }
                     ui.label(
                         RichText::new(format!("build {}", build_info::short()))
                             .small()
@@ -775,11 +786,67 @@ impl eframe::App for App {
         });
         self.confirm_delete_prompt(ui);
         self.update_prompt(ui);
+        self.about(ui);
         self.screenshot(ui);
     }
 }
 
 impl App {
+    /// The GPL's Appropriate Legal Notices: who made it, the copyright, no
+    /// warranty, and where the license and source are.
+    fn about(&mut self, ui: &mut Ui) {
+        if !self.show_about {
+            return;
+        }
+        let mut close = false;
+        let resp = egui::Modal::new(egui::Id::unique("about")).show(ui.ctx(), |ui| {
+            ui.set_width(460.0);
+            ui.horizontal(|ui| {
+                if let Some(logo) = &self.logo {
+                    ui.add(egui::Image::new((logo.id(), egui::vec2(48.0, 48.0))));
+                }
+                ui.vertical(|ui| {
+                    ui.label(RichText::new("ByteLock").strong().size(20.0));
+                    ui.label(RichText::new("made by RMS Studios").color(ACCENT));
+                    ui.label(
+                        RichText::new(format!("Version {} · encryption up to v{}", build_info::version(), header::max_method()))
+                            .small()
+                            .weak(),
+                    );
+                });
+            });
+            ui.add_space(8.0);
+            ui.label(RichText::new(build_info::COPYRIGHT).strong());
+            ui.add_space(4.0);
+            ui.add(
+                egui::Label::new(
+                    "This program comes with ABSOLUTELY NO WARRANTY. It is free software: you can redistribute it \
+                     and/or modify it under the terms of the GNU General Public License, version 3 or (at your \
+                     option) any later version. Modified versions must stay under the same license, keep the \
+                     RMS Studios copyright notices, and be marked as changed (see NOTICE).",
+                )
+                .wrap(),
+            );
+            ui.add_space(8.0);
+            ui.horizontal(|ui| {
+                if ui.button("Source code").on_hover_text(build_info::REPO_URL).clicked() {
+                    ui.ctx().open_url(egui::OpenUrl::new_tab(build_info::REPO_URL));
+                }
+                if ui.button("License (GPL-3.0)").clicked() {
+                    ui.ctx().open_url(egui::OpenUrl::new_tab("https://www.gnu.org/licenses/gpl-3.0.html"));
+                }
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    if ui.button(RichText::new("  Close  ").strong()).clicked() {
+                        close = true;
+                    }
+                });
+            });
+        });
+        if close || resp.should_close() {
+            self.show_about = false;
+        }
+    }
+
     fn update_prompt(&mut self, ui: &mut Ui) {
         if let Some(rx) = &self.update_rx {
             if let Ok(r) = rx.try_recv() {

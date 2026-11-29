@@ -1,3 +1,8 @@
+# ByteLock - made by RMS Studios.
+# Copyright (C) 2026 RMS Studios <https://github.com/RMS-Studios/ByteLock>
+# SPDX-License-Identifier: GPL-3.0-or-later
+# This header must be kept in all copies and modified versions (see NOTICE, GPL-3.0 section 7(b)).
+
 # Builds a release package of ByteLock, named after the commit it was built from.
 #
 #   scripts\package.ps1 [-OutDir target\dist] [-NoBuild]
@@ -37,7 +42,7 @@ if (-not $NoBuild) {
     $ErrorActionPreference = 'Stop'
     if ($LASTEXITCODE -ne 0) { throw 'cargo build failed' }
 }
-$stamp = (& target\release\bytelock.exe --version)
+$stamp = (& target\release\bytelock.exe -V)
 if ($stamp -notmatch [regex]::Escape($commit)) {
     throw "the built bytelock.exe says '$stamp', not commit $commit; rebuild without -NoBuild"
 }
@@ -49,7 +54,7 @@ if (Test-Path $dir) { Remove-Item -Recurse -Force $dir }
 New-Item -ItemType Directory -Force $dir | Out-Null
 
 Copy-Item target\release\bytelock.exe, target\release\bytelock-gui.exe $dir
-Copy-Item LICENSE, README.md $dir
+Copy-Item LICENSE, NOTICE, README.md $dir
 
 # --- describe -----------------------------------------------------------------------
 $build = [ordered]@{

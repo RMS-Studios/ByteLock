@@ -1,3 +1,8 @@
+// ByteLock - made by RMS Studios.
+// Copyright (C) 2026 RMS Studios <https://github.com/RMS-Studios/ByteLock>
+// SPDX-License-Identifier: GPL-3.0-or-later
+// This header must be kept in all copies and modified versions (see NOTICE, GPL-3.0 section 7(b)).
+
 //! Which commit this build of ByteLock was made from (stamped by build.rs).
 
 /// Full commit hash, or "unknown" for builds outside a git checkout.
@@ -9,6 +14,34 @@ pub const VERSION: &str = concat!(
     " (commit ",
     env!("BYTELOCK_COMMIT"),
     ")"
+);
+
+/// Copyright line shown in the apps' legal notices (NOTICE, GPL-3.0 section 7(b)).
+pub const COPYRIGHT: &str = "Copyright (C) 2026 RMS Studios";
+
+pub const REPO_URL: &str = "https://github.com/RMS-Studios/ByteLock";
+
+/// The GPL's "Appropriate Legal Notices" (section 5(d)), for the About
+/// window and `bytelock --version`.
+pub const LEGAL: &str = "ByteLock - made by RMS Studios.\n\
+Copyright (C) 2026 RMS Studios <https://github.com/RMS-Studios/ByteLock>\n\
+This program comes with ABSOLUTELY NO WARRANTY. It is free software: you can\n\
+redistribute it and/or modify it under the terms of the GNU General Public\n\
+License, version 3 or (at your option) any later version. Modified versions\n\
+must stay under the same license and keep this notice; see LICENSE and NOTICE.";
+
+/// `--version` output: version and commit, then the legal notices.
+pub const LONG_VERSION: &str = concat!(
+    env!("CARGO_PKG_VERSION"),
+    " (commit ",
+    env!("BYTELOCK_COMMIT"),
+    ")\n\n",
+    "ByteLock - made by RMS Studios.\n\
+Copyright (C) 2026 RMS Studios <https://github.com/RMS-Studios/ByteLock>\n\
+This program comes with ABSOLUTELY NO WARRANTY. It is free software: you can\n\
+redistribute it and/or modify it under the terms of the GNU General Public\n\
+License, version 3 or (at your option) any later version. Modified versions\n\
+must stay under the same license and keep this notice; see LICENSE and NOTICE."
 );
 
 /// Commit time as a Unix timestamp (0 if unknown).
@@ -59,6 +92,12 @@ pub fn date_of(unix: i64) -> String {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn long_version_carries_the_legal_notice() {
+        assert!(super::LONG_VERSION.ends_with(super::LEGAL));
+        assert!(super::LEGAL.contains(super::COPYRIGHT));
+    }
+
     #[test]
     fn dates() {
         assert_eq!(super::date_of(0), "");

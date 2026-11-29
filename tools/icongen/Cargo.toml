@@ -1,9 +1,16 @@
+# ByteLock - made by RMS Studios.
+# Copyright (C) 2026 RMS Studios <https://github.com/RMS-Studios/ByteLock>
+# SPDX-License-Identifier: GPL-3.0-or-later
+# This header must be kept in all copies and modified versions (see NOTICE, GPL-3.0 section 7(b)).
+
 [package]
 name = "icongen"
 description = "Renders assets/icon/bytelock.svg into the PNG and .ico files the apps embed"
 version = "0.1.0"
 edition = "2021"
 publish = false
+license = "GPL-3.0-or-later"
+authors = ["RMS Studios"]
 
 [dependencies]
 ico = "0.6.0"

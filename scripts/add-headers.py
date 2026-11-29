@@ -44,7 +44,7 @@ def header(style: str) -> str:
 def style_of(path: Path):
     if path.name in SKIP:
         return None
-    if path.name == ".gitignore":
+    if path.name in (".gitignore", ".editorconfig"):
         return "#"
     return STYLES.get(path.suffix.lower())
 

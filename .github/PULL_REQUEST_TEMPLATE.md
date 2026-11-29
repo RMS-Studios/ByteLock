@@ -14,7 +14,10 @@
 
 ## Checklist
 
+See [CONTRIBUTING.md](../CONTRIBUTING.md), especially the rules for crypto and the file format.
+
 - [ ] `cargo test` passes
-- [ ] `cargo clippy --all-targets` is clean
+- [ ] `cargo clippy --all-targets -- -D warnings` is clean and `cargo fmt --all` has been run
+- [ ] New files have the copyright header (`python scripts/add-headers.py`)
 - [ ] Format changes: old files still open (the v1 fixture test), new fields are documented in `header.rs`
 - [ ] A new encryption method gets a new version number in `METHODS`; old methods stay

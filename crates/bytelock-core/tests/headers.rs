@@ -23,7 +23,7 @@ fn needs_header(p: &Path) -> bool {
     if matches!(name, "Cargo.lock" | "LICENSE" | "NOTICE") {
         return false;
     }
-    if name == ".gitignore" {
+    if name == ".gitignore" || name == ".editorconfig" {
         return true;
     }
     let ext = p

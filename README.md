@@ -220,6 +220,14 @@ Layout: `crates/bytelock-core` (library: format, crypto, lock and unlock),
 `crates/bytelock` (CLI), `crates/bytelock-gui` (egui desktop app),
 `tools/icongen` (icon renderer), `scripts` (packaging).
 
+## Contributing
+
+Pull requests are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) covers setup,
+where things live, and the rules for crypto and file-format changes (the
+short version: never break old files, never invent your own crypto).
+Report security problems privately as described in [SECURITY.md](SECURITY.md).
+Everyone taking part follows the [Code of Conduct](CODE_OF_CONDUCT.md).
+
 ## License
 
 ByteLock is made by **RMS Studios**. Copyright (C) 2026 RMS Studios.
